@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Aggressive Strategy Notes</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;margin:2rem;background:#111;color:#0f0}
+    h2{color:#ff0}
+    pre{white-space:pre-wrap}
+    .kelly{color:#0ff;font-weight:bold}
+  </style>
+</head>
+<body>
+<h2>♠ AGGRESSIVE EDGE SETTINGS ♠</h2>
+<pre>
+1. Sample size
+   nGames = 4  (last 4 real games only)
+   - captures recent form / usage spikes
+   - higher σ ⇒ fatter edge when market is slow
+Confidence level
+60 % two-sided (t* ≈ 0.94, df = 3)
+we only need the direction, not 95 % certainty
+more bets = more volume = more EV long-term
+Edge filter
+minimum edge = +0.10σ (previously 0.0)
+still positive expectation, but we take anything remotely +EV
+if you want pure "yolo" mode set it to 0.00
+Kelly stake sizing (aggressive fraction)
+bankroll = 100 u (edit to your actual roll)
+kelly %  = edge / (decimal_odds - 1)
+we then bet 0.25×Kelly (quarter-Kelly) to tame variance
+Example: edge 0.40, odds +120 (2.2 dec) → 0.40/1.2 × 0.25 = 8.3 % of bankroll
+Prop types we hammer
+Receptions: over only, never under (volume is sticky)
+Any-time TD: over only (odds always underrate RZ usage spikes)
+Rush+Rec Yards: over only (market under-reacts to snap-share jumps)
+In-game adjustments
+if inactive news drops after you bet, hedge with live under if it flips edge negative
+parlay two +EV edges ≤ +250 each for boosted payouts (correlation ignored – we’re gambling)
+Bankroll management
+max 3 bets per game, 8 total per slate
+stop-loss = −12 % of roll on any single slate
+take profit = +15 % of roll on any single slate
+Quick tuning levers (change here only)
+const nGames      = 4;
+const confidence  = 0.60;   // 0.6 = 60 %
+const minEdge     = 0.10;
+const kellyDiv    = 4;      // 4 = quarter-Kelly (lower = safer)
+<hr>
+<h3>Live Kelly Calculator for today’s card</h3>
+<label>Bankroll (units): <input id="roll" type="number" value="100"/></label>
+<table border="1" cellpadding="6">
+  <thead>
+    <tr><th>Prop</th><th>Edge (σ)</th><th>Odds</th><th>Quart-Kelly %</th><th>Bet (u)</th></tr>
+  </thead>
+  <tbody id="kelly"></tbody>
+</table>
+<script>
+// aggressive constants
+const nGames      = 4;
+const confidence  = 0.60;
+const minEdge     = 0.10;
+const kellyDiv    = 4;
+const t60         = 0.94; // df=3
+
+function kellyStake(edge, odds, roll){
+  const dec = odds > 0 ? 1 + odds/100 : 1 - 100/odds;
+  const k = edge / (dec - 1) / kellyDiv;
+  return Math.max(0, k * roll).toFixed(1);
+}
+
+// dummy demo rows – replace with real index.html output
+const demo = [
+  {prop:'Kupp o6.5 rec', edge:0.42, odds:-110},
+  {prop:'McCaffrey o0.5 TD', edge:0.55, odds:+130},
+  {prop:'Barkley o92.5 yfs', edge:0.38, odds:-115}
+];
+
+const rollEl = document.getElementById('roll');
+function fill(){
+  const roll = parseFloat(rollEl.value)||100;
+  const tbody = document.getElementById('kelly');
+  tbody.innerHTML = demo.map(d=>{
+    const stake = kellyStake(d.edge, d.odds, roll);
+    return `<tr>
+              <td>${d.prop}</td>
+              <td>${d.edge.toFixed(2)}</td>
+              <td>${d.odds}</td>
+              <td class="kelly">${(stake/roll*100).toFixed(1)} %</td>
+              <td>${stake} u</td>
+            </tr>`;
+  }).join('');
+}
+rollEl.addEventListener('input', fill);
+fill();
+</script>
+</body>
+</html>

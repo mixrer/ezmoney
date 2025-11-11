@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>API_BACKBONE</title>
+  <script src="lib/config.js"></script>
+</head>
+<body>
+<script type="module">
+/*  All fetch logic lives here so the rest of the
+    app only imports pure data, never keys or URLs */
+const ODDS_KEY  = window.API_KEYS.ODDS;
+const STATS_KEY = window.API_KEYS.STATS;
+const NFL = 'americanfootball_nfl';
+const REGIONS = 'us';
+const MARKETS = 'player_props';
+const ODDS_URL = (date) =>
+https://api.the-odds-api.com/v4/sports/${NFL}/odds +
+?regions=${REGIONS}&markets=${MARKETS}&dateFormat=iso&apiKey=${ODDS_KEY};
+const STATS_BASE = 'https://v3.football.api-sports.io';
+export async function gamesNextWeek() {
+// Thu → Sun (iso strings in UTC)
+const now = new Date();
+const thu = new Date(now);
+thu.setDate(now.getDate() + ((4 - now.getDay() + 7) % 7));
+const sun = new Date(thu);
+sun.setDate(thu.getDate() + 3);
+const [d1, d2] = [thu.toISOString().slice(0,10), sun.toISOString().slice(0,10)];
+const res = await fetch(ODDS_URL(d1) + &commenceTimeFrom=${d1}T00:00:00Z&commenceTimeTo=${d2}T23:59:59Z);
+return res.json();
+}
+export async function playerStats(playerName, team) {
+// api-football needs team id first
+const tRes = await fetch(${STATS_BASE}/teams?name=${team}, {
+headers: { 'x-apisports-key': STATS_KEY }
+});
+const tData = await tRes.json();
+if (!tData.response.length) return null;
+const teamId = tData.response[0].team.id;
+// players endpoint
+const pRes = await fetch(${STATS_BASE}/players?team=${teamId}&search=${playerName}&season=2024, {
+headers: { 'x-apisports-key': STATS_KEY }
+});
+const pData = await pRes.json();
+if (!pData.response.length) return null;
+const pid = pData.response[0].player.id;
+// stats endpoint
+const sRes = await fetch(${STATS_BASE}/players?id=${pid}&season=2024, {
+headers: { 'x-apisports-key': STATS_KEY }
+});
+const sData = await sRes.json();
+return sData.response.length ? sData.response[0] : null;
+}
+// expose globally so other files can import
+window.SportsAPI = { gamesNextWeek, playerStats };
+</body>
+</html>
